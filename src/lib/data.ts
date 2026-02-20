@@ -342,7 +342,7 @@ export const groupAttendanceByClass = (entries: AttendanceEntry[]) => {
 const mapFeePayments = (rows: FeePaymentRow[]) => {
   const paymentsByRecord = new Map<string, FeePayment[]>();
   for (const payment of rows) {
-    const list = paymentsByRecord.get(payment.fee_record_id) ?? [];
+    const list = paymentsByRecord.get(String(payment.fee_record_id)) ?? [];
     list.push({
       id: String(payment.id),
       date: payment.date,
