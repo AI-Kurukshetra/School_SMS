@@ -199,7 +199,7 @@ export default function SignupPage() {
       </div>
 
       <footer className={styles.footer}>
-        <div>(c) 2026 GodsPlan International. All rights reserved.</div>
+        <div>(c) 2026 Wellignton School Management. All rights reserved.</div>
         <div className={styles.footerLinks}>
           <span>Privacy Policy</span>
           <span className={styles.dot} />

@@ -59,9 +59,13 @@ export default function LoginPage() {
         return;
       }
 
+      const nextPath = new URLSearchParams(window.location.search).get("next");
+      const destination =
+        nextPath && nextPath.startsWith("/") ? nextPath : "/";
+
       setSuccess("Welcome back. Redirecting to dashboard...");
       setForm(initialState);
-      setTimeout(() => router.push("/"), 900);
+      setTimeout(() => router.push(destination), 900);
     } catch (submitError) {
       const message =
         submitError instanceof Error
@@ -103,7 +107,7 @@ export default function LoginPage() {
         </div>
 
         <div className={styles.heading}>
-          <h1>GodsPlan Pay</h1>
+          <h1>Wellignton School Management</h1>
           <p>Enter your email and password to continue</p>
         </div>
 
@@ -146,7 +150,7 @@ export default function LoginPage() {
       </div>
 
       <footer className={styles.footer}>
-        <div>(c) 2026 GodsPlan International. All rights reserved.</div>
+        <div>(c) 2026 Wellignton School Management. All rights reserved.</div>
         <div className={styles.footerLinks}>
           <span>Privacy Policy</span>
           <span className={styles.dot} />

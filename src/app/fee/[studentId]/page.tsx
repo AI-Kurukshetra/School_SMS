@@ -30,8 +30,7 @@ export default async function FeeDetailPage({ params }: PageProps) {
   if (!record || !student) {
     return (
       <div className="page">
-        <div className="shell">
-          <DashboardHeader />
+        <DashboardHeader>
           <section className="grid section">
             <div className="card">
               <div className="card-title">Fee record not found</div>
@@ -44,7 +43,7 @@ export default async function FeeDetailPage({ params }: PageProps) {
               </Link>
             </div>
           </section>
-        </div>
+        </DashboardHeader>
       </div>
     );
   }
@@ -57,9 +56,7 @@ export default async function FeeDetailPage({ params }: PageProps) {
 
   return (
     <div className="page">
-      <div className="shell">
-        <DashboardHeader />
-
+      <DashboardHeader>
         <section className="grid section">
           <div className="card">
             <div className="detail-header">
@@ -167,7 +164,7 @@ export default async function FeeDetailPage({ params }: PageProps) {
             </div>
           </div>
         </section>
-      </div>
+      </DashboardHeader>
     </div>
   );
 }

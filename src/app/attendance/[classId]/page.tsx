@@ -47,9 +47,7 @@ export default async function AttendanceDetailPage({ params }: PageProps) {
 
   return (
     <div className="page">
-      <div className="shell">
-        <DashboardHeader />
-
+      <DashboardHeader>
         <section className="grid section">
           <div className="card">
             <div className="detail-header">
@@ -123,7 +121,7 @@ export default async function AttendanceDetailPage({ params }: PageProps) {
             </div>
           </div>
         </section>
-      </div>
+      </DashboardHeader>
     </div>
   );
 }

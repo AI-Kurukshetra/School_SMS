@@ -26,8 +26,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
   if (!student) {
     return (
       <div className="page">
-        <div className="shell">
-          <DashboardHeader />
+        <DashboardHeader>
           <section className="grid section">
             <div className="card">
               <div className="card-title">Student not found</div>
@@ -40,7 +39,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
               </Link>
             </div>
           </section>
-        </div>
+        </DashboardHeader>
       </div>
     );
   }
@@ -61,9 +60,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
 
   return (
     <div className="page">
-      <div className="shell">
-        <DashboardHeader />
-
+      <DashboardHeader>
         <section className="grid section">
           <div className="card">
             <div className="detail-header">
@@ -170,7 +167,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
             </div>
           </div>
         </section>
-      </div>
+      </DashboardHeader>
     </div>
   );
 }

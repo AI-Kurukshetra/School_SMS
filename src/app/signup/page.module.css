@@ -3,19 +3,47 @@
   display: grid;
   place-items: center;
   padding: 40px 20px 56px;
-  background: linear-gradient(110deg, #0a4fc4 0%, #0b2c66 40%, #0c8c73 100%);
+  background: var(--bg);
   position: relative;
-  color: #0d1b2a;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.page::before,
+.page::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.page::before {
+  width: 340px;
+  height: 340px;
+  right: -90px;
+  top: 80px;
+  background: radial-gradient(circle, rgba(115, 82, 199, 0.14) 0%, rgba(115, 82, 199, 0) 70%);
+}
+
+.page::after {
+  width: 280px;
+  height: 280px;
+  left: -80px;
+  bottom: 40px;
+  background: radial-gradient(circle, rgba(255, 138, 166, 0.12) 0%, rgba(255, 138, 166, 0) 70%);
 }
 
 .card {
   width: min(560px, 92vw);
   background: #ffffff;
-  border-radius: 20px;
-  padding: 30px 34px 28px;
-  box-shadow: 0 26px 60px rgba(6, 23, 60, 0.25);
+  border: 1px solid #eef0f6;
+  border-radius: 22px;
+  padding: 32px 34px 30px;
+  box-shadow: var(--shadow-strong);
   display: grid;
   gap: 18px;
+  position: relative;
+  z-index: 1;
 }
 
 .iconWrap {
@@ -24,14 +52,14 @@
 }
 
 .iconBox {
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   border-radius: 14px;
   display: grid;
   place-items: center;
-  background: #0b57d0;
+  background: var(--accent);
   color: #ffffff;
-  box-shadow: 0 12px 26px rgba(9, 59, 153, 0.35);
+  box-shadow: 0 12px 30px rgba(115, 82, 199, 0.35);
 }
 
 .iconBox svg {
@@ -46,14 +74,14 @@
 }
 
 .heading h1 {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  color: #0d1b2a;
+  color: var(--ink);
 }
 
 .heading p {
   font-size: 14px;
-  color: #566477;
+  color: var(--muted);
 }
 
 .form {
@@ -65,34 +93,35 @@
   display: grid;
   gap: 8px;
   font-size: 13px;
-  color: #0d1b2a;
+  color: var(--ink);
   font-weight: 600;
 }
 
 .form input,
 .form select {
-  height: 42px;
+  height: 44px;
   border-radius: 12px;
-  border: 1px solid #e1e7f0;
+  border: 1px solid #e4e6ef;
   padding: 0 14px;
   font-size: 14px;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   background: #ffffff;
 }
 
 .form input:focus,
 .form select:focus {
-  border-color: #0b57d0;
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.15);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(115, 82, 199, 0.18);
+  background: #ffffff;
 }
 
 .form button {
   margin-top: 6px;
-  height: 44px;
+  height: 46px;
   border-radius: 12px;
   border: none;
-  background: #0b57d0;
+  background: var(--accent);
   color: #ffffff;
   font-weight: 600;
   font-size: 15px;
@@ -102,11 +131,12 @@
   justify-content: center;
   gap: 8px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 16px 30px rgba(9, 59, 153, 0.3);
+  box-shadow: 0 16px 34px rgba(115, 82, 199, 0.32);
 }
 
 .form button:hover:not(:disabled) {
   transform: translateY(-1px);
+  box-shadow: 0 20px 36px rgba(115, 82, 199, 0.38);
 }
 
 .form button:disabled {
@@ -134,12 +164,13 @@
 
 .footnote {
   font-size: 12px;
-  color: #4f6075;
+  color: var(--muted);
   text-align: center;
 }
 
 .footnote a {
-  color: #0b57d0;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .footer {
@@ -150,7 +181,7 @@
   display: grid;
   gap: 8px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--subtle);
   font-size: 12px;
 }
 
@@ -164,7 +195,7 @@
 .dot {
   width: 4px;
   height: 4px;
-  background: rgba(255, 255, 255, 0.75);
+  background: #c6cdd9;
   border-radius: 999px;
   display: inline-block;
 }

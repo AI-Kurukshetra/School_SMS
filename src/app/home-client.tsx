@@ -97,22 +97,9 @@ export default function HomeClient({
 }: HomeClientProps) {
   const [attendance, setAttendance] =
     useState<Record<string, AttendanceStatus>>(initialAttendance);
-  const [fees, setFees] = useState<FeeRecord[]>(initialFees);
-  const [reportView, setReportView] = useState<"attendance" | "fees">(
-    "attendance"
-  );
   const [activity, setActivity] = useState<ActivityItem[]>(initialActivity);
-  const [toasts, setToasts] = useState<{ id: string; text: string }[]>([]);
-  const [paymentTarget, setPaymentTarget] = useState<string | null>(null);
-  const [paymentAmount, setPaymentAmount] = useState<number>(0);
 
-  const feeMap = useMemo(() => {
-    return new Map(fees.map((item) => [item.id, item]));
-  }, [fees]);
-
-  const studentMap = useMemo(() => {
-    return new Map(students.map((student) => [student.id, student]));
-  }, [students]);
+  const fees = useMemo(() => initialFees, [initialFees]);
 
   const studentsByClass = useMemo(() => {
     const map = new Map<string, Student[]>();
@@ -144,6 +131,42 @@ export default function HomeClient({
     return Math.round((present / students.length) * 100);
   }, [attendance, students]);
 
+  const attendanceTotals = useMemo(() => {
+    return students.reduce(
+      (acc, student) => {
+        const status = attendance[student.id] ?? "P";
+        if (status === "P") acc.present += 1;
+        if (status === "A") acc.absent += 1;
+        if (status === "L") acc.late += 1;
+        return acc;
+      },
+      { present: 0, absent: 0, late: 0 }
+    );
+  }, [attendance, students]);
+
+  const performanceData = useMemo(() => {
+    const rows = attendanceByClass.map((group) => ({
+      label: group.name.length > 6 ? group.id : group.name,
+      value: group.percent,
+    }));
+    if (rows.length === 0) {
+      return [{ label: "No data", value: 0 }];
+    }
+    return rows.slice(0, 7);
+  }, [attendanceByClass]);
+
+  const performanceSummary = useMemo(() => {
+    if (performanceData.length === 0) {
+      return { average: 0, bestLabel: "-" };
+    }
+    const total = performanceData.reduce((sum, item) => sum + item.value, 0);
+    const average = Math.round(total / performanceData.length);
+    const best = performanceData.reduce((top, item) =>
+      item.value > top.value ? item : top
+    );
+    return { average, bestLabel: best.label };
+  }, [performanceData]);
+
   const feeSummary = useMemo(() => {
     const total = fees.reduce((sum, record) => sum + record.total, 0);
     const paid = fees.reduce((sum, record) => sum + record.paid, 0);
@@ -154,125 +177,91 @@ export default function HomeClient({
     return { total, paid, balance, overdue };
   }, [fees]);
 
-  const addToast = (text: string) => {
-    const id = `toast-${Date.now()}-${Math.random()}`;
-    setToasts((prev) => [...prev, { id, text }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3000);
-  };
-
-  const addActivity = (text: string) => {
-    setActivity((prev) => [
-      { id: `ac-${Date.now()}`, text, time: nowStamp() },
-      ...prev.slice(0, 4),
-    ]);
-  };
-
-  const handleAttendanceChange = (
-    studentId: string,
-    status: AttendanceStatus
-  ) => {
-    setAttendance((prev) => ({ ...prev, [studentId]: status }));
-  };
-
-  const handleSaveAttendance = () => {
-    addToast("Attendance saved. Rings updated.");
-    addActivity("Attendance saved across all classes.");
-  };
-
-  const openPayment = (studentId: string) => {
-    const record = feeMap.get(studentId);
-    if (!record) return;
-    const remaining = Math.max(record.total - record.paid, 0);
-    setPaymentTarget(studentId);
-    setPaymentAmount(remaining);
-  };
-
-  const submitPayment = () => {
-    if (!paymentTarget) return;
-    const record = feeMap.get(paymentTarget);
-    if (!record) return;
-    const remaining = Math.max(record.total - record.paid, 0);
-    const amount = Math.max(Math.min(paymentAmount, remaining), 0);
-    if (amount <= 0) {
-      addToast("Enter a valid amount to record payment.");
-      return;
-    }
-    setFees((prev) =>
-      prev.map((item) =>
-        item.id === paymentTarget
-          ? { ...item, paid: item.paid + amount, overdue: false }
-          : item
-      )
-    );
-    const student = studentMap.get(paymentTarget);
-    addToast(`Payment recorded: ${formatMoney(amount)}.`);
-    addActivity(`Payment recorded for ${student?.name ?? "student"}.`);
-    setPaymentTarget(null);
-  };
-
-  const selectedStudent = paymentTarget
-    ? studentMap.get(paymentTarget) ?? null
-    : null;
-  const selectedRecord = paymentTarget ? feeMap.get(paymentTarget) : null;
-  const selectedRemaining = selectedRecord
-    ? Math.max(selectedRecord.total - selectedRecord.paid, 0)
-    : 0;
-
   return (
     <div className="page">
-      <div className="shell">
-        <DashboardHeader />
+      <DashboardHeader>
+        <section className="summary-grid">
+          <div className="summary-card">
+            <div className="summary-label">Total Students</div>
+            <div className="summary-value">{students.length}</div>
+            <div className="summary-meta">Active enrollment</div>
+          </div>
+          <div className="summary-card">
+            <div className="summary-label">Attendance</div>
+            <div className="summary-value">{overallAttendance}%</div>
+            <div className="summary-meta">Today&apos;s presence</div>
+          </div>
+          <div className="summary-card">
+            <div className="summary-label">Fees Balance</div>
+            <div className="summary-value">{formatMoney(feeSummary.balance)}</div>
+            <div className="summary-meta">Outstanding totals</div>
+          </div>
+          <div className="summary-card">
+            <div className="summary-label">Overdue</div>
+            <div className="summary-value">{feeSummary.overdue}</div>
+            <div className="summary-meta">Accounts to follow</div>
+          </div>
+        </section>
 
-        <section className="hero">
+        <section className="chart-grid">
           <div className="card">
             <div className="card-header">
               <div>
-                <div className="card-title">Dashboard</div>
-                <div className="card-subtitle">
-                  Live stats, class rings, activity feed
-                </div>
+                <div className="card-title">Performance</div>
+                <div className="card-subtitle">Weekly class averages</div>
               </div>
-              <button className="ghost-btn">View Timeline</button>
+              <button className="ghost-btn" type="button">
+                View Report
+              </button>
             </div>
-            <div className="stat-grid">
-              <div className="stat">
-                <div className="stat-label">Students</div>
-                <div className="stat-value">
-                  <span>{students.length}</span>
+            <div className="bar-chart">
+              {performanceData.map((item) => (
+                <div className="bar-wrap" key={item.label}>
+                  <div
+                    className="bar"
+                    style={{ height: `${item.value}%` }}
+                  />
+                  <div className="bar-label">{item.label}</div>
                 </div>
-              </div>
-              <div className="stat">
-                <div className="stat-label">Attendance Today</div>
-                <div className="stat-value">
-                  <span>{overallAttendance}%</span>
-                </div>
-              </div>
-              <div className="stat">
-                <div className="stat-label">Fees Balance</div>
-                <div className="stat-value">
-                  <span>{formatMoney(feeSummary.balance)}</span>
-                </div>
-              </div>
-              <div className="stat">
-                <div className="stat-label">Overdue</div>
-                <div className="stat-value">
-                  <span>{feeSummary.overdue}</span>
-                </div>
-              </div>
-            </div>
-            <div style={{ height: 18 }} />
-            <div className="rings">
-              {attendanceByClass.map((group) => (
-                <Ring
-                  key={group.id}
-                  value={group.percent}
-                  label={`${group.name} attendance`}
-                />
               ))}
             </div>
+            <div className="chart-foot">
+              <div className="chart-stat">
+                Average <span>{performanceSummary.average}%</span>
+              </div>
+              <div className="chart-stat">
+                Best day <span>{performanceSummary.bestLabel}</span>
+              </div>
+            </div>
           </div>
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <div className="card-title">Students Activity</div>
+                <div className="card-subtitle">Attendance mix today</div>
+              </div>
+            </div>
+            <div className="donut-grid">
+              <Ring value={overallAttendance} label="Overall attendance" />
+              <div className="legend">
+                <div className="legend-item">
+                  <span className="legend-dot present" />Present
+                  <span className="legend-value">{attendanceTotals.present}</span>
+                </div>
+                <div className="legend-item">
+                  <span className="legend-dot late" />Late
+                  <span className="legend-value">{attendanceTotals.late}</span>
+                </div>
+                <div className="legend-item">
+                  <span className="legend-dot absent" />Absent
+                  <span className="legend-value">{attendanceTotals.absent}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid section">
           <div className="card">
             <div className="card-header">
               <div>
@@ -297,282 +286,7 @@ export default function HomeClient({
           </div>
         </section>
 
-        <section className="grid section">
-          <div className="card">
-            <div className="card-header">
-              <div>
-                <div className="card-title">Attendance</div>
-                <div className="card-subtitle">
-                  Toggle P/A/L inline and save all
-                </div>
-              </div>
-              <button className="primary-btn" onClick={handleSaveAttendance}>
-                Save All
-              </button>
-            </div>
-            <div className="rings">
-              {attendanceByClass.map((group) => (
-                <Ring
-                  key={`${group.id}-ring`}
-                  value={group.percent}
-                  label={`${group.name} - ${group.present}/${group.total}`}
-                />
-              ))}
-            </div>
-            <div style={{ height: 18 }} />
-            <div className="table">
-              <div className="table-row header">
-                <div>Student</div>
-                <div>Class</div>
-                <div>Status</div>
-                <div>Marked</div>
-              </div>
-              {students.map((student) => (
-                <div className="table-row" key={student.id}>
-                  <div>{student.name}</div>
-                  <div className="mono">{student.classId}</div>
-                  <div className="attendance-toggle">
-                    {(["P", "A", "L"] as const).map((status) => (
-                      <button
-                        key={status}
-                        className={`toggle-btn ${
-                          attendance[student.id] === status ? "active" : ""
-                        }`}
-                        onClick={() =>
-                          handleAttendanceChange(student.id, status)
-                        }
-                      >
-                        {status}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="mono">{attendance[student.id]}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="grid section">
-          <div className="card">
-            <div className="card-header">
-              <div>
-                <div className="card-title">Fees</div>
-                <div className="card-subtitle">
-                  Live balances with instant recalculation
-                </div>
-              </div>
-              <button
-                className="ghost-btn"
-                onClick={() => addToast("Fee register exported.")}
-              >
-                Export
-              </button>
-            </div>
-            <div className="table">
-              <div className="table-row header fees-row">
-                <div>Student</div>
-                <div>Total</div>
-                <div>Paid</div>
-                <div>Balance</div>
-                <div>Status</div>
-                <div>Action</div>
-              </div>
-              {students.map((student) => {
-                const record = feeMap.get(student.id);
-                if (!record) return null;
-                const balance = Math.max(record.total - record.paid, 0);
-                const status =
-                  balance === 0
-                    ? "Paid"
-                    : record.overdue
-                    ? "Overdue"
-                    : "Due";
-                return (
-                  <div className="table-row fees-row" key={student.id}>
-                    <div>{student.name}</div>
-                    <div className="mono">{formatMoney(record.total)}</div>
-                    <div className="mono">{formatMoney(record.paid)}</div>
-                    <div className="mono">{formatMoney(balance)}</div>
-                    <div
-                      className={`status-pill ${
-                        status === "Paid"
-                          ? "status-paid"
-                          : status === "Overdue"
-                          ? "status-overdue"
-                          : "status-due"
-                      }`}
-                    >
-                      {status}
-                    </div>
-                    <div>
-                      <button
-                        className="primary-btn"
-                        onClick={() => openPayment(student.id)}
-                      >
-                        Pay
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="grid section">
-          <div className="card">
-            <div className="card-header">
-              <div>
-                <div className="card-title">Reports</div>
-                <div className="card-subtitle">
-                  Toggle attendance and fee reports, exportable
-                </div>
-              </div>
-              <button
-                className="ghost-btn"
-                onClick={() =>
-                  addToast(
-                    `Exported ${
-                      reportView === "attendance" ? "attendance" : "fee"
-                    } report.`
-                  )
-                }
-              >
-                Export Report
-              </button>
-            </div>
-            <div className="report-toggle">
-              <button
-                className={reportView === "attendance" ? "active" : ""}
-                onClick={() => setReportView("attendance")}
-              >
-                Attendance
-              </button>
-              <button
-                className={reportView === "fees" ? "active" : ""}
-                onClick={() => setReportView("fees")}
-              >
-                Fees
-              </button>
-            </div>
-            <div style={{ height: 18 }} />
-            {reportView === "attendance" ? (
-              <div className="table">
-                <div className="table-row header">
-                  <div>Class</div>
-                  <div>Present</div>
-                  <div>Percent</div>
-                  <div>Status</div>
-                </div>
-                {attendanceByClass.map((group) => (
-                  <div className="table-row" key={group.id}>
-                    <div>{group.name}</div>
-                    <div className="mono">
-                      {group.present}/{group.total}
-                    </div>
-                    <div className="mono">{group.percent}%</div>
-                    <div className="status-pill status-paid">On Track</div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="table">
-                <div className="table-row header">
-                  <div>Metric</div>
-                  <div>Total</div>
-                  <div>Collected</div>
-                  <div>Balance</div>
-                </div>
-                <div className="table-row">
-                  <div>Semester Fees</div>
-                  <div className="mono">{formatMoney(feeSummary.total)}</div>
-                  <div className="mono">{formatMoney(feeSummary.paid)}</div>
-                  <div className="mono">{formatMoney(feeSummary.balance)}</div>
-                </div>
-                <div className="table-row">
-                  <div>Overdue Accounts</div>
-                  <div className="mono">{feeSummary.overdue}</div>
-                  <div className="mono">{formatMoney(0)}</div>
-                  <div className="mono">
-                    {formatMoney(
-                      fees
-                        .filter((record) => record.overdue)
-                        .reduce(
-                          (sum, record) => sum + (record.total - record.paid),
-                          0
-                        )
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-      </div>
-
-      {paymentTarget && selectedStudent && selectedRecord ? (
-        <div className="modal-backdrop" onClick={() => setPaymentTarget(null)}>
-          <div className="modal" onClick={(event) => event.stopPropagation()}>
-            <h3>Record Payment</h3>
-            <div className="card-subtitle">
-              {selectedStudent.name} - Balance{" "}
-              {formatMoney(selectedRemaining)}
-            </div>
-            <div className="field">
-              <label className="card-subtitle">Amount</label>
-              <input
-                type="number"
-                min={0}
-                max={selectedRemaining}
-                value={paymentAmount}
-                onChange={(event) =>
-                  setPaymentAmount(Number(event.target.value))
-                }
-              />
-            </div>
-            <div className="quick-fill">
-              {[500, 1000, 1500].map((amount) => (
-                <button
-                  key={amount}
-                  className="ghost-btn"
-                  onClick={() =>
-                    setPaymentAmount(Math.min(amount, selectedRemaining))
-                  }
-                >
-                  {formatMoney(amount)}
-                </button>
-              ))}
-              <button
-                className="ghost-btn"
-                onClick={() => setPaymentAmount(selectedRemaining)}
-              >
-                Full Balance
-              </button>
-            </div>
-            <div style={{ height: 16 }} />
-            <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-              <button
-                className="ghost-btn"
-                onClick={() => setPaymentTarget(null)}
-              >
-                Cancel
-              </button>
-              <button className="primary-btn" onClick={submitPayment}>
-                Record Payment
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="toast-stack" aria-live="polite">
-        {toasts.map((toast) => (
-          <div className="toast" key={toast.id}>
-            {toast.text}
-          </div>
-        ))}
-      </div>
+      </DashboardHeader>
     </div>
   );
 }

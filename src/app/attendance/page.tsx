@@ -38,9 +38,7 @@ export default async function AttendancePage() {
 
   return (
     <div className="page">
-      <div className="shell">
-        <DashboardHeader />
-
+      <DashboardHeader>
         <section className="grid section">
           <div className="card">
             <div className="card-header">
@@ -78,7 +76,7 @@ export default async function AttendancePage() {
             </div>
           </div>
         </section>
-      </div>
+      </DashboardHeader>
     </div>
   );
 }

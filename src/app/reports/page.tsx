@@ -2,14 +2,70 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import DashboardHeader from "../dashboard-header";
-import { getReports } from "@/lib/data";
+import ReportsClient from "./reports-client";
+import {
+  getAttendanceEntries,
+  getClasses,
+  getFeeRecords,
+  getReports,
+  getStudents,
+  groupAttendanceByClass,
+} from "@/lib/data";
 
 export default async function ReportsPage() {
-  const reportRows = await getReports();
+  const [reportRows, classes, students, attendanceEntries, feeRecords] =
+    await Promise.all([
+      getReports(),
+      getClasses(),
+      getStudents(),
+      getAttendanceEntries(),
+      getFeeRecords(),
+    ]);
+
+  const attendanceByClass = groupAttendanceByClass(attendanceEntries);
+  const studentCounts = students.reduce<Record<string, number>>((acc, student) => {
+    acc[student.classId] = (acc[student.classId] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const attendanceSummary = classes.map((group) => {
+    const entries = attendanceByClass[group.id] ?? [];
+    const present = entries.filter((entry) => entry.status === "Present").length;
+    const total = studentCounts[group.id] ?? 0;
+    const percent = total === 0 ? 0 : Math.round((present / total) * 100);
+    return {
+      id: group.id,
+      name: group.name,
+      present,
+      total,
+      percent,
+    };
+  });
+
+  const feeSummary = feeRecords.reduce(
+    (acc, record) => {
+      acc.total += record.total;
+      acc.paid += record.paid;
+      acc.overdue += record.status === "Overdue" ? 1 : 0;
+      acc.overdueBalance +=
+        record.status === "Overdue" ? record.total - record.paid : 0;
+      return acc;
+    },
+    { total: 0, paid: 0, overdue: 0, overdueBalance: 0 }
+  );
+  const feeSummaryWithBalance = {
+    ...feeSummary,
+    balance: feeSummary.total - feeSummary.paid,
+  };
   return (
     <div className="page">
-      <div className="shell">
-        <DashboardHeader />
+      <DashboardHeader>
+        <section className="grid section">
+          <ReportsClient
+            attendanceSummary={attendanceSummary}
+            feeSummary={feeSummaryWithBalance}
+          />
+        </section>
 
         <section className="grid section">
           <div className="card">
@@ -50,7 +106,7 @@ export default async function ReportsPage() {
             </div>
           </div>
         </section>
-      </div>
+      </DashboardHeader>
     </div>
   );
 }

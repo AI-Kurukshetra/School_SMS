@@ -24,9 +24,7 @@ export default async function FeePage() {
 
   return (
     <div className="page">
-      <div className="shell">
-        <DashboardHeader />
-
+      <DashboardHeader>
         <section className="grid section">
           <div className="card">
             <div className="card-header">
@@ -107,7 +105,7 @@ export default async function FeePage() {
             </div>
           </div>
         </section>
-      </div>
+      </DashboardHeader>
     </div>
   );
 }
